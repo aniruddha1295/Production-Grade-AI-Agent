@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Building Production-Grade AI Agent Workflows — GSSoC 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#02020a;--sur:#070712;--sur2:#0d0d1e;
+  --b1:rgba(80,140,255,0.13);--b2:rgba(80,140,255,0.3);
+  --blue:#00aaff;--vl:#bf5fff;--cyan:#00fff0;
+  --gold:#ffd700;--red:#ff2244;--green:#00ff88;--pink:#ff2d78;
+  --tx:#d0e0ff;--dim:#4a6080;--mid:#8090b0;
+}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--tx);
+  font-family:'Rajdhani',sans-serif;overflow:hidden;cursor:none;-webkit-font-smoothing:antialiased}
+#cur{position:fixed;width:22px;height:22px;border:2px solid var(--cyan);border-radius:50%;
+  pointer-events:none;z-index:9999;mix-blend-mode:screen;transition:transform .08s,border-color .2s}
+#cur2{position:fixed;width:5px;height:5px;background:var(--cyan);border-radius:50%;
+  pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#pts{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5}
+body::before{content:'';position:fixed;inset:0;z-index:997;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.02) 3px,rgba(0,0,0,.02) 4px)}
+body::after{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 90% 90% at 50% 50%,transparent 40%,rgba(2,2,10,.88) 100%)}
+#prog{position:fixed;top:0;left:0;height:3px;z-index:999;
+  background:linear-gradient(90deg,#8b2be2,var(--blue),var(--cyan));
+  box-shadow:0 0 14px var(--cyan),0 0 32px var(--blue);transition:width .4s ease}
+#deck{position:fixed;inset:0 0 46px 0;overflow:hidden;z-index:2}
+
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;
+  justify-content:center;align-items:flex-start;
+  padding:clamp(28px,4.2vh,38px) clamp(54px,5.6vw,72px) clamp(22px,3vh,30px);
+  opacity:0;pointer-events:none;
+  transform:translateY(28px) scale(.98);
+  transition:opacity .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1);
+  overflow:hidden}
+.slide.active{opacity:1;pointer-events:all;transform:translateY(0) scale(1)}
+.slide.out{opacity:0;transform:translateY(-28px) scale(1.02);
+  transition:opacity .28s ease,transform .28s ease}
+.slide.ctr{align-items:center;text-align:center;justify-content:center}
+
+.gc::after,.gp::after,.gg::after,.gr::after,.gn::after{content:'';position:absolute;inset:0;pointer-events:none}
+.gc::after{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(0,180,255,.1) 0%,transparent 70%)}
+.gp::after{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(139,43,226,.13) 0%,transparent 70%)}
+.gg::after{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(255,215,0,.09) 0%,transparent 70%)}
+.gr::after{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(255,34,68,.1) 0%,transparent 70%)}
+.gn::after{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(0,255,136,.08) 0%,transparent 70%)}
+.hex{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cpath d='M30 2L58 18v36L30 70 2 54V18L30 2z' fill='none' stroke='rgba(0,100,255,0.05)' stroke-width='1'/%3E%3C/svg%3E")}
+
+.inn{width:100%;max-height:100%;min-height:0;display:flex;flex-direction:column;gap:0;position:relative;z-index:3}
+.inn.ctr-inn{align-items:center;text-align:center}
+
+h1{font-family:'Orbitron',sans-serif;font-size:clamp(48px,6.8vw,86px);
+  font-weight:900;line-height:.97;letter-spacing:-.02em;text-transform:uppercase}
+h2{font-family:'Orbitron',sans-serif;font-size:clamp(30px,4vw,54px);
+  font-weight:700;line-height:1.02;letter-spacing:-.01em;text-transform:uppercase}
+h3{font-family:'Orbitron',sans-serif;font-size:clamp(15px,1.7vw,21px);
+  font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.lede{font-family:'Rajdhani',sans-serif;font-size:clamp(18px,2vw,24px);
+  color:var(--mid);font-weight:400;line-height:1.5;max-width:980px}
+.body{font-family:'Rajdhani',sans-serif;font-size:clamp(15px,1.6vw,19px);
+  color:var(--mid);line-height:1.55}
+strong{color:var(--tx);font-weight:600}
+em{font-style:italic;color:var(--tx)}
+code{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);
+  background:rgba(0,255,240,.07);padding:2px 7px;border-radius:3px}
+.glitch{position:relative}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;inset:0;font:inherit;pointer-events:none}
+.glitch::before{color:var(--pink);clip-path:polygon(0 30%,100% 30%,100% 50%,0 50%);transform:translateX(-2px);animation:glitch1 3s infinite linear}
+.glitch::after{color:var(--cyan);clip-path:polygon(0 60%,100% 60%,100% 80%,0 80%);transform:translateX(2px);animation:glitch2 3s infinite linear}
+@keyframes glitch1{0%,90%,100%{opacity:0}91%{opacity:1;transform:translateX(-3px)}94%{transform:translateX(2px)}97%{transform:translateX(-1px)}}
+@keyframes glitch2{0%,88%,100%{opacity:0}89%{opacity:1;transform:translateX(3px)}93%{transform:translateX(-2px)}96%{transform:translateX(1px)}}
+.nc{color:var(--cyan);text-shadow:0 0 12px var(--cyan),0 0 28px rgba(0,255,240,.4)}
+.nb{color:var(--blue);text-shadow:0 0 12px var(--blue),0 0 28px rgba(0,170,255,.4)}
+.np{color:var(--vl);text-shadow:0 0 12px var(--vl),0 0 28px rgba(191,95,255,.4)}
+.ng{color:var(--gold);text-shadow:0 0 12px var(--gold),0 0 28px rgba(255,215,0,.4)}
+.nr{color:var(--red);text-shadow:0 0 10px var(--red),0 0 24px rgba(255,34,68,.4)}
+.nn{color:var(--green);text-shadow:0 0 10px var(--green),0 0 24px rgba(0,255,136,.4)}
+.c-b{color:var(--blue)}.c-c{color:var(--cyan)}.c-p{color:var(--vl)}.c-g{color:var(--gold)}
+.c-r{color:var(--red)}.c-n{color:var(--green)}.c-m{color:var(--mid)}.c-d{color:var(--dim)}
+
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}
+.mt16{margin-top:16px}.mt20{margin-top:20px}.mt24{margin-top:24px}
+.mt28{margin-top:28px}.mt32{margin-top:32px}
+
+.badge{display:inline-flex;align-items:center;gap:9px;
+  background:rgba(0,80,180,.1);border:1px solid rgba(0,180,255,.22);
+  border-radius:3px;padding:6px 16px;
+  font-family:'Orbitron',monospace;font-size:9px;
+  color:var(--dim);letter-spacing:.15em;text-transform:uppercase;
+  position:relative;overflow:hidden}
+.badge::after{content:'';position:absolute;inset:-1px;width:38%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);
+  transform:translateX(-150%);animation:scan 3.2s ease-in-out infinite;pointer-events:none}
+.bdot{width:6px;height:6px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan);animation:bl 2s ease-in-out infinite;
+  position:relative;z-index:1}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes scan{to{transform:translateX(260%)}}
+
+.rt{display:inline-flex;align-items:center;gap:7px;
+  font-family:'Orbitron',monospace;font-size:9px;font-weight:700;
+  padding:4px 14px;border-radius:2px;letter-spacing:.14em;text-transform:uppercase;
+  position:relative;overflow:hidden}
+.rt::after{content:'';position:absolute;inset:-1px;width:42%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  transform:translateX(-150%);animation:scan 3.2s ease-in-out infinite;pointer-events:none}
+.rt.b{color:var(--blue);border:1px solid rgba(0,170,255,.4);background:rgba(0,170,255,.08)}
+.rt.p{color:var(--vl);border:1px solid rgba(191,95,255,.4);background:rgba(191,95,255,.08)}
+.rt.c{color:var(--cyan);border:1px solid rgba(0,255,240,.35);background:rgba(0,255,240,.06)}
+.rt.g{color:var(--gold);border:1px solid rgba(255,215,0,.4);background:rgba(255,215,0,.08)}
+.rt.r{color:var(--red);border:1px solid rgba(255,34,68,.4);background:rgba(255,34,68,.08)}
+.rt.n{color:var(--green);border:1px solid rgba(0,255,136,.35);background:rgba(0,255,136,.07)}
+.rt-dot{width:5px;height:5px;border-radius:50%;background:currentColor;
+  box-shadow:0 0 5px currentColor;animation:bl 1.8s infinite}
+
+.panel{background:var(--sur2);border:1px solid var(--b1);border-radius:6px;
+  padding:22px 22px;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,180,255,.45),transparent)}
+.panel.pb::before{background:linear-gradient(90deg,transparent,var(--blue),transparent)}
+.panel.pp::before{background:linear-gradient(90deg,transparent,var(--vl),transparent)}
+.panel.pc::before{background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.panel.pg::before{background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.panel.pr::before{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.panel.pn::before{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.panel h3{font-size:clamp(14px,1.5vw,18px);margin-bottom:8px}
+.panel p{font-size:clamp(14px,1.4vw,17px);color:var(--mid);line-height:1.52}
+.panel::after{content:'';position:absolute;bottom:5px;right:5px;
+  width:10px;height:10px;
+  border-right:1px solid rgba(0,180,255,.2);border-bottom:1px solid rgba(0,180,255,.2)}
+
+.hbox{border-radius:5px;padding:18px 24px;width:100%;position:relative}
+.hbox.hb{background:rgba(0,90,200,.08);border:1px solid rgba(0,170,255,.22)}
+.hbox.hp{background:rgba(139,43,226,.09);border:1px solid rgba(191,95,255,.28)}
+.hbox.hc{background:rgba(0,255,240,.05);border:1px solid rgba(0,255,240,.2)}
+.hbox.hg{background:rgba(255,215,0,.07);border:1px solid rgba(255,215,0,.25)}
+.hbox.hr{background:rgba(255,34,68,.07);border:1px solid rgba(255,34,68,.24)}
+.hbox.hn{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.2)}
+.hbox p,.hbox .body{font-size:clamp(15px,1.65vw,20px);line-height:1.5}
+
+.code{background:#01030c;border:1px solid rgba(0,170,255,.2);border-radius:5px;
+  padding:20px 24px;font-family:'JetBrains Mono',monospace;
+  font-size:clamp(11.5px,1.1vw,14px);line-height:1.55;color:#6a9fbb;
+  text-align:left;width:100%;white-space:pre;overflow-x:auto;position:relative}
+.code::after{content:'// SYSTEM';position:absolute;top:8px;right:14px;
+  font-size:8px;color:rgba(0,180,255,.25);letter-spacing:.15em}
+.cm{color:#2e4555;font-style:italic}.kw{color:#569cd6}.st{color:#ce9178}
+.fn{color:#dcdcaa}.vr{color:#9cdcfe}.nm{color:var(--green)}.hl{color:#dde8ff}
+.cy{color:var(--cyan)}.gd{color:var(--gold)}
+
+.flow{display:flex;align-items:stretch;width:100%;gap:0}
+.fs{flex:1;background:var(--sur2);border:1px solid var(--b1);
+  padding:18px 12px;display:flex;flex-direction:column;
+  align-items:center;gap:7px;text-align:center;position:relative}
+.fs .fi{font-size:clamp(22px,2.6vw,34px)}
+.fs .fl{font-family:'Orbitron',monospace;font-size:clamp(9px,.9vw,11px);
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.fs p{font-size:clamp(11px,1.1vw,13.5px);color:var(--mid);line-height:1.5}
+.fa{display:flex;align-items:center;justify-content:center;
+  padding:0 4px;color:rgba(0,170,255,.35);font-size:14px;flex-shrink:0}
+
+.lst{list-style:none;display:flex;flex-direction:column;gap:11px;width:100%}
+.lst li{display:flex;gap:12px;align-items:flex-start;
+  font-size:clamp(16px,1.65vw,20px);color:var(--mid);line-height:1.45}
+.ld{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:9px;
+  background:var(--blue);box-shadow:0 0 6px var(--blue)}
+.ld.p{background:var(--vl);box-shadow:0 0 6px var(--vl)}
+.ld.g{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.ld.r{background:var(--red);box-shadow:0 0 6px var(--red)}
+.ld.n{background:var(--green);box-shadow:0 0 6px var(--green)}
+.ld.c{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+
+.sr{display:flex;align-items:flex-start;gap:20px;padding:16px 22px;
+  background:var(--sur2);border:1px solid var(--b1);border-radius:5px;
+  width:100%;position:relative;overflow:hidden}
+.sr::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px}
+.sr.sb::before{background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.sr.sp::before{background:var(--vl);box-shadow:0 0 8px var(--vl)}
+.sr.sg::before{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.sr.sn::before{background:var(--green);box-shadow:0 0 8px var(--green)}
+.sr.sc::before{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.sr.sr2::before{background:var(--red);box-shadow:0 0 8px var(--red)}
+.sr h3{font-size:clamp(14px,1.5vw,18px);margin-bottom:5px}
+.sr p{font-size:clamp(13px,1.4vw,17px);color:var(--mid);line-height:1.45}
+.snum{font-family:'Orbitron',monospace;font-size:clamp(22px,2.4vw,30px);
+  font-weight:900;line-height:1;min-width:32px;flex-shrink:0}
+.stag{margin-left:auto;flex-shrink:0;align-self:center}
+
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:0;width:100%}
+.vss{background:var(--sur2);border:1px solid var(--b1);padding:24px 22px}
+.vsm{display:flex;align-items:center;justify-content:center;
+  padding:0 20px;font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--dim)}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;width:100%}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;width:100%}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.ctr{justify-content:center}
+
+.quest{background:linear-gradient(135deg,rgba(8,5,28,.98),rgba(18,8,38,.98));
+  border:1px solid rgba(255,215,0,.28);border-radius:7px;
+  padding:44px 56px;width:100%;position:relative;overflow:hidden}
+.quest::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,215,0,.08) 0%,transparent 65%)}
+.quest .ql{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;
+  letter-spacing:.25em;text-transform:uppercase;color:var(--gold);
+  display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:22px}
+.quest blockquote{font-family:'Orbitron',sans-serif;
+  font-size:clamp(22px,2.6vw,36px);font-weight:700;line-height:1.35;
+  color:var(--tx);position:relative;z-index:1;text-align:center}
+
+.chip{display:inline-flex;align-items:center;gap:14px;
+  padding:12px 22px;background:rgba(8,8,30,.9);
+  border:1px solid rgba(0,180,255,.25);border-radius:4px}
+.av{width:40px;height:40px;border-radius:3px;
+  background:linear-gradient(135deg,#8b2be2,var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',sans-serif;font-weight:900;font-size:13px;color:#fff;
+  box-shadow:0 0 14px rgba(139,43,226,.5)}
+
+.sep{width:72px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,180,255,.5),transparent)}
+
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(139,43,226,.12);
+  pointer-events:none;animation:spin linear infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+.slide>.sn{position:absolute;top:14px;left:18px;
+  font-family:'Orbitron',monospace;font-size:8px;
+  color:rgba(0,180,255,.28);letter-spacing:.18em;z-index:4}
+
+.slide.active .r{animation:rUp .5s cubic-bezier(.4,0,.2,1) both}
+.slide.active .r:nth-child(1){animation-delay:.05s}
+.slide.active .r:nth-child(2){animation-delay:.12s}
+.slide.active .r:nth-child(3){animation-delay:.19s}
+.slide.active .r:nth-child(4){animation-delay:.26s}
+.slide.active .r:nth-child(5){animation-delay:.33s}
+.slide.active .r:nth-child(6){animation-delay:.40s}
+.slide.active .r:nth-child(7){animation-delay:.47s}
+@keyframes rUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+#nav{position:fixed;bottom:0;left:0;right:0;height:46px;
+  display:flex;align-items:center;padding:0 22px;gap:12px;
+  background:rgba(2,2,10,.94);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(0,180,255,.1);z-index:100}
+.nb2{font-family:'Orbitron',monospace;font-size:9px;color:var(--dim);letter-spacing:.1em}
+.nb2 span{color:var(--blue)}
+.sp{flex:1}
+#ctr{font-family:'Orbitron',monospace;font-size:10px;color:var(--dim)}
+.btn{width:28px;height:28px;border-radius:3px;
+  background:rgba(0,170,255,.08);border:1px solid rgba(0,170,255,.25);
+  color:var(--blue);display:flex;align-items:center;justify-content:center;
+  cursor:none;font-size:13px;transition:all .18s}
+.btn:hover{background:rgba(0,170,255,.2);box-shadow:0 0 10px rgba(0,170,255,.3)}
+.nh{font-family:'Orbitron',monospace;font-size:8px;color:rgba(0,180,255,.28);margin-left:6px}
+
+.ex-chip{display:inline-flex;align-items:center;gap:5px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:rgba(0,255,240,.7);border:1px solid rgba(0,255,240,.25);
+  background:rgba(0,255,240,.05);border-radius:3px;padding:2px 8px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;align-items:start}
+.split.fat{grid-template-columns:1.1fr 1fr}
+.split.thin{grid-template-columns:1fr 1.2fr}
+.slide.dense h2{font-size:clamp(28px,3.35vw,46px)}
+.slide.dense .lede{font-size:clamp(16px,1.75vw,21px);line-height:1.38}
+.slide.dense .mt16{margin-top:12px}
+.slide.dense .mt12{margin-top:10px}
+.slide.dense .mt24{margin-top:18px}
+.slide.dense .mt20{margin-top:16px}
+.slide.dense .code{font-size:clamp(9.2px,.82vw,10.8px)!important;line-height:1.42!important;padding:16px 18px!important}
+.slide.dense .panel{padding:18px 18px!important}
+.slide.dense .panel p{line-height:1.4!important}
+.slide.dense .hbox{padding:13px 22px!important}
+.slide.dense .hbox p,.slide.dense .hbox .body{font-size:clamp(13px,1.35vw,16px)!important;line-height:1.38!important}
+.slide.dense .sr{padding:13px 20px!important}
+.slide.dense .lst{gap:9px}
+.slide.dense .lst li{font-size:clamp(13px,1.28vw,16px)!important}
+.slide:not(.ctr) h2{font-size:clamp(34px,4.2vw,58px)}
+.slide:not(.ctr) .lede{font-size:clamp(19px,2.05vw,25px);line-height:1.45}
+.slide:not(.ctr) .g2,.slide:not(.ctr) .g3,.slide:not(.ctr) .g4,.slide:not(.ctr) .split{gap:18px!important}
+.slide:not(.ctr) .panel{padding:26px 26px!important}
+.slide:not(.ctr) .panel h3{font-size:clamp(18px,1.65vw,22px)!important;margin-bottom:12px!important}
+.slide:not(.ctr) .panel p{font-size:clamp(15.5px,1.42vw,18.5px)!important;line-height:1.43!important}
+.slide:not(.ctr) .lst li{font-size:clamp(16.5px,1.55vw,20px);line-height:1.42}
+.slide:not(.ctr) .hbox{padding:18px 28px!important}
+.slide:not(.ctr) .hbox p,.slide:not(.ctr) .hbox .body{font-size:clamp(17px,1.58vw,21px)!important;line-height:1.42!important}
+.slide:not(.ctr) .ex-chip{font-size:9px!important}
+.slide:not(.ctr) .rt{font-size:9px}
+
+/* Flow diagram arrows */
+.flow-arrow{display:flex;align-items:center;justify-content:center;color:rgba(0,170,255,.4);font-size:18px;padding:0 2px;flex-shrink:0}
+.flow-node{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:14px 10px;background:var(--sur2);border:1px solid var(--b1);border-radius:5px;
+  flex:1;text-align:center;position:relative}
+.flow-node .fn-icon{font-size:clamp(18px,2vw,26px)}
+.flow-node .fn-label{font-family:'Orbitron',monospace;font-size:clamp(8px,.8vw,10px);
+  font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.flow-node .fn-sub{font-size:clamp(10px,.95vw,12px);color:var(--dim);line-height:1.35}
+.flow-node.fc{border-color:rgba(0,255,240,.3)}
+.flow-node.fb{border-color:rgba(0,170,255,.3)}
+.flow-node.fp{border-color:rgba(191,95,255,.3)}
+.flow-node.fg{border-color:rgba(255,215,0,.3)}
+.flow-node.fn2{border-color:rgba(0,255,136,.3)}
+.flow-node.fr{border-color:rgba(255,34,68,.3)}
+.flow-wrap{display:flex;align-items:center;width:100%;gap:4px}
+.pillar-num{font-family:'Orbitron',monospace;font-size:clamp(36px,4.5vw,58px);
+  font-weight:900;line-height:1;opacity:.15;position:absolute;top:8px;right:12px}
+
+/* Title slide special badge */
+#s0 .badge{color:var(--tx);border-color:rgba(0,255,240,.48);background:linear-gradient(90deg,rgba(0,170,255,.13),rgba(191,95,255,.11),rgba(0,255,240,.1));box-shadow:0 0 18px rgba(0,255,240,.18),inset 0 0 18px rgba(0,170,255,.08);text-shadow:0 0 8px rgba(0,255,240,.55);position:relative;overflow:hidden}
+#s0 .badge::after{content:'';position:absolute;inset:-1px;width:42%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);transform:translateX(-160%);animation:scan 2.8s ease-in-out infinite}
+#s0 .bdot{background:var(--cyan);box-shadow:0 0 9px var(--cyan),0 0 18px rgba(0,255,240,.8)}
+#s0 .badge span:not(.bdot){position:relative;z-index:1}
+
+/* QA slide special badge */
+#s19 .badge{color:var(--tx);border-color:rgba(255,215,0,.48);background:linear-gradient(90deg,rgba(255,215,0,.12),rgba(191,95,255,.1),rgba(0,255,240,.09));box-shadow:0 0 18px rgba(255,215,0,.16),inset 0 0 18px rgba(255,215,0,.08);text-shadow:0 0 8px rgba(255,215,0,.5)}
+#s19 .bdot{background:var(--gold);box-shadow:0 0 9px var(--gold),0 0 18px rgba(255,215,0,.8)}
+</style>
+</head>
+<body>
+<div id="cur"></div>
+<div id="cur2"></div>
+<canvas id="pts"></canvas>
+<div id="prog"></div>
+
+<div id="deck">
+
+<!-- ══════════════════════════════════
+  SLIDE 01 · TITLE
+  SPEAKER NOTE: Open with high energy — no intro fluff. Say: "At the end of Session 3,
+  Soham promised you all we'd cover production-level design patterns and how to ACTUALLY
+  build agentic projects. Today, we are delivering exactly that. No cap."
+  Ask them: "Spam the chat with 'eth' if you're ready to go from notebook to production!"
+  Pause for 5 seconds. Let the hype build. Then click to the next slide.
+══════════════════════════════════ -->
+<div class="slide ctr hex gp" id="s0">
+<div class="ring" style="width:700px;height:700px;top:50%;left:50%;animation-duration:28s"></div>
+<div class="ring" style="width:480px;height:480px;top:50%;left:50%;border-color:rgba(0,255,240,.07);animation-duration:18s;animation-direction:reverse"></div>
+<div class="ring" style="width:280px;height:280px;top:50%;left:50%;border-color:rgba(255,215,0,.05);animation-duration:12s"></div>
+<div class="inn ctr-inn" style="gap:22px;z-index:10">
+  <div class="r"><div class="badge"><span class="bdot"></span>GSSoC 2026 · AI AGENT TRACK · SESSION 4</div></div>
+  <div class="r">
+    <h1 class="glitch nb" data-text="BUILDING" style="font-size:clamp(42px,6vw,80px)">BUILDING</h1>
+    <h1 class="nc" style="font-size:clamp(42px,6vw,80px)">PRODUCTION-GRADE</h1>
+    <h1 class="np" style="font-size:clamp(42px,6vw,80px)">AI AGENT WORKFLOWS</h1>
+  </div>
+  <div class="r sep" style="margin:2px auto"></div>
+  <div class="r lede" style="text-align:center;font-size:clamp(17px,1.85vw,22px)">
+    How to take your agents out of the notebook<br/>and into the real world. <span class="ng">no cap.</span>
+  </div>
+  <div class="r">
+    <div class="chip">
+      <div class="av">AL</div>
+      <div>
+        <div style="font-family:'Orbitron',monospace;font-size:14px;font-weight:900;color:var(--tx)">ANIRUDDHA LAHOTI</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim)">Speaker · Smartly Labs x GSSoC 2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="r row ctr" style="gap:10px">
+    <span class="rt g"><span class="rt-dot"></span>DUNGEON ENTERPRISE GATE</span>
+    <span class="rt n">ACTIVE</span>
+    <span class="rt c">SESSION 4</span>
+  </div>
+  <div class="r"><div class="badge"><span class="bdot"></span>GSSoC 2026 · AGENTS FOR INDIA · SMARTLY LABS</div></div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 02 · AGENDA / QUEST LOG
+  SPEAKER NOTE: Give them the map before the dungeon. "Here's every Gate we're unlocking
+  today. Think of it like a video game quest log — you'll know exactly where we are at
+  all times." Keep this brief — 60 seconds max.
+══════════════════════════════════ -->
+<div class="slide hex" id="s1">
+<div class="sn">[ 02 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt g"><span class="rt-dot" style="background:var(--gold)"></span>SESSION 4 · QUEST LOG</span></div>
+  <div class="r mt12"><h2>Today's <span class="ng">dungeon map.</span></h2></div>
+  <div class="r mt16 lede">4 Gates. 1 mission. Zero notebooks in production.</div>
+  <div class="r mt24 g4" style="width:100%">
+    <div class="panel pb" style="padding:22px 18px">
+      <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--dim);letter-spacing:.15em;margin-bottom:10px">GATE 01</div>
+      <h3 class="c-b" style="font-size:15px;margin-bottom:12px">THE CORE PROBLEM</h3>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(0,170,255,.5);margin-top:1px">▸</span>Notebooks vs. Production</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(0,170,255,.5);margin-top:1px">▸</span>Why notebooks are cooked</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(0,170,255,.5);margin-top:1px">▸</span>The 5 Production Pillars</li>
+      </ul>
+    </div>
+    <div class="panel pp" style="padding:22px 18px">
+      <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--dim);letter-spacing:.15em;margin-bottom:10px">GATE 02</div>
+      <h3 class="c-p" style="font-size:15px;margin-bottom:12px">DESIGN PATTERNS</h3>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(191,95,255,.5);margin-top:1px">▸</span>Sequential Chains</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(191,95,255,.5);margin-top:1px">▸</span>Router Pattern</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(191,95,255,.5);margin-top:1px">▸</span>Parallel Fan-out + HITL</li>
+      </ul>
+    </div>
+    <div class="panel pg" style="padding:22px 18px">
+      <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--dim);letter-spacing:.15em;margin-bottom:10px">GATE 03</div>
+      <h3 class="c-g" style="font-size:15px;margin-bottom:12px">PICK YOUR WEAPON</h3>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(255,215,0,.5);margin-top:1px">▸</span>LangGraph + LangSmith</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(255,215,0,.5);margin-top:1px">▸</span>Guardrails AI</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(255,215,0,.5);margin-top:1px">▸</span>Live code snippets</li>
+      </ul>
+    </div>
+    <div class="panel pn" style="padding:22px 18px">
+      <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--dim);letter-spacing:.15em;margin-bottom:10px">GATE 04</div>
+      <h3 class="c-n" style="font-size:15px;margin-bottom:12px">BUILD &amp; SHIP</h3>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(0,255,136,.5);margin-top:1px">▸</span>Real architecture</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(0,255,136,.5);margin-top:1px">▸</span>Safety &amp; Observability</li>
+        <li style="font-size:14px;color:var(--mid);display:flex;gap:8px"><span style="color:rgba(0,255,136,.5);margin-top:1px">▸</span>Your quest log</li>
+      </ul>
+    </div>
+  </div>
+  <div class="r mt20">
+    <div class="hbox hg" style="padding:16px 24px">
+      <p class="body">This is the <span class="ng"><strong>exact roadmap</strong></span> promised at the end of Session 3. We are delivering. fr.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 03 · GATE 01 DIVIDER
+  SPEAKER NOTE: Hard pause. "Gate 01 is now unlocked." Let the slide breathe for 3 seconds.
+══════════════════════════════════ -->
+<div class="slide ctr hex gr" id="s2">
+<div class="ring" style="width:600px;height:600px;top:50%;left:50%;animation-duration:24s;border-color:rgba(255,34,68,.1)"></div>
+<div class="ring" style="width:380px;height:380px;top:50%;left:50%;border-color:rgba(255,34,68,.06);animation-duration:14s;animation-direction:reverse"></div>
+<div class="inn ctr-inn" style="gap:20px;z-index:10">
+  <div class="r"><span class="rt r"><span class="rt-dot" style="background:var(--red)"></span>GATE 01 · UNLOCKED</span></div>
+  <div class="r">
+    <h1 class="nr" style="font-size:clamp(56px,8vw,110px)">THE CORE</h1>
+    <h2 class="c-r" style="margin-top:6px">PROBLEM</h2>
+  </div>
+  <div class="r lede" style="text-align:center">Notebooks are cooked.<br/>Here's why. fr.</div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 04 · GATE 01 — NOTEBOOKS VS PRODUCTION
+  SPEAKER NOTE: Use the "Toy Car vs Self-Driving Taxi" analogy.
+  "A notebook is a toy car. If it crashes, you just pick it up and move on.
+  A production agent is a self-driving taxi — it needs seatbelts, a dashboard,
+  insurance, a black box recorder, and a way to pull over safely if something goes wrong."
+  Ask: "If you understand why notebooks are cooked for real products,
+  spam the chat with 'Production'!"
+══════════════════════════════════ -->
+<div class="slide hex gr dense" id="s3">
+<div class="sn">[ 04 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt r"><span class="rt-dot" style="background:var(--red)"></span>GATE 01 · THE CORE PROBLEM</span></div>
+  <div class="r mt12"><h2>Notebooks are a <span class="nr">toy car.</span><br/>Production is a <span class="nc">self-driving taxi.</span></h2></div>
+  <div class="r mt20 vs" style="width:100%">
+    <div class="vss" style="border-color:rgba(255,34,68,.25);border-radius:5px 0 0 5px">
+      <div style="font-family:'Orbitron',monospace;font-size:10px;color:var(--red);letter-spacing:.15em;margin-bottom:14px">🧸 NOTEBOOK (TOY CAR)</div>
+      <ul class="lst">
+        <li><span class="ld r"></span>Crashes → you restart and move on. No big deal.</li>
+        <li><span class="ld r"></span>No monitoring. You have no idea what it's doing.</li>
+        <li><span class="ld r"></span>Works on your laptop. Nowhere else. cooked.</li>
+        <li><span class="ld r"></span>One user. One thread. One vibe.</li>
+        <li><span class="ld r"></span>No safety rails. Hallucinations go live. 😬</li>
+      </ul>
+    </div>
+    <div class="vsm">VS</div>
+    <div class="vss" style="border-color:rgba(0,255,240,.22);border-radius:0 5px 5px 0">
+      <div style="font-family:'Orbitron',monospace;font-size:10px;color:var(--cyan);letter-spacing:.15em;margin-bottom:14px">🚖 PRODUCTION (SELF-DRIVING TAXI)</div>
+      <ul class="lst">
+        <li><span class="ld c"></span>Crashes → auto-retries, graceful fallback, alert fires.</li>
+        <li><span class="ld c"></span>Full observability — every step logged and traced.</li>
+        <li><span class="ld c"></span>Runs on any server, any cloud, any scale.</li>
+        <li><span class="ld c"></span>1000 concurrent users. No sweat.</li>
+        <li><span class="ld c"></span>Safety guardrails. Bad outputs never see daylight.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="r mt16">
+    <div class="hbox hr">
+      <p class="body"><strong class="c-r">The gap is real.</strong> Your demo slapping in Colab means nothing if it can't survive 500 real users. That changes today.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 05 · THE 5 PILLARS OF PRODUCTION
+  SPEAKER NOTE: Walk through each pillar like checkpoints.
+  "These are the 5 non-negotiables. If your agent doesn't have all 5,
+  it's a demo, not a product. We'll see exactly HOW to build each of these today."
+══════════════════════════════════ -->
+<div class="slide hex dense" id="s4">
+<div class="sn">[ 05 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt r"><span class="rt-dot" style="background:var(--red)"></span>GATE 01 · THE 5 PILLARS OF PRODUCTION</span></div>
+  <div class="r mt8"><h2 style="font-size:clamp(28px,3.5vw,48px)">5 non-negotiables.<br/><span class="nc">All 5. No shortcuts.</span></h2></div>
+  <div class="r mt20" style="width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
+
+    <div class="panel pb" style="text-align:center;padding:22px 14px!important">
+      <div style="font-size:30px;margin-bottom:10px">🔗</div>
+      <h3 class="c-b" style="font-size:12px;margin-bottom:8px">RELIABILITY</h3>
+      <p style="font-size:12px;line-height:1.5;margin-bottom:10px">Handles failures, retries, and timeouts gracefully. Your agent never crashes silently.</p>
+      <span class="ex-chip">LangGraph</span>
+    </div>
+
+    <div class="panel pc" style="text-align:center;padding:22px 14px!important">
+      <div style="font-size:30px;margin-bottom:10px">📡</div>
+      <h3 class="c-c" style="font-size:12px;margin-bottom:8px">OBSERVABILITY</h3>
+      <p style="font-size:12px;line-height:1.5;margin-bottom:10px">You can see what the agent did and why. Every decision logged and replayable.</p>
+      <span class="ex-chip">LangSmith</span>
+    </div>
+
+    <div class="panel pg" style="text-align:center;padding:22px 14px!important">
+      <div style="font-size:30px;margin-bottom:10px">💸</div>
+      <h3 class="c-g" style="font-size:12px;margin-bottom:8px">COST CONTROL</h3>
+      <p style="font-size:12px;line-height:1.5;margin-bottom:10px">You're not burning $500/day in API calls. Caching, batching, smart model routing.</p>
+      <span class="ex-chip">Batch API</span>
+    </div>
+
+    <div class="panel pr" style="text-align:center;padding:22px 14px!important">
+      <div style="font-size:30px;margin-bottom:10px">🔒</div>
+      <h3 class="c-r" style="font-size:12px;margin-bottom:8px">SAFETY</h3>
+      <p style="font-size:12px;line-height:1.5;margin-bottom:10px">Guardrails + human-in-the-loop before any irreversible action. Never fly solo.</p>
+      <span class="ex-chip">Guardrails AI</span>
+    </div>
+
+    <div class="panel pn" style="text-align:center;padding:22px 14px!important">
+      <div style="font-size:30px;margin-bottom:10px">📈</div>
+      <h3 class="c-n" style="font-size:12px;margin-bottom:8px">SCALABILITY</h3>
+      <p style="font-size:12px;line-height:1.5;margin-bottom:10px">Works for 1 user AND 10,000 users. Same code, same performance, zero rewrites.</p>
+      <span class="ex-chip">FastAPI</span>
+    </div>
+
+  </div>
+  <div class="r mt16">
+    <div class="hbox hb" style="padding:12px 22px!important">
+      <p class="body" style="font-size:clamp(14px,1.3vw,17px)!important">Every tool we cover today maps directly to one of these 5. That's not a coincidence. <strong>This is the map.</strong></p>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 06 · GATE 02 DIVIDER
+  SPEAKER NOTE: "Gate 01 complete. Gate 02 unlocked — Design Patterns.
+  These are the exact patterns real companies use. Not theory. Production code."
+══════════════════════════════════ -->
+<div class="slide ctr hex gp" id="s5">
+<div class="ring" style="width:600px;height:600px;top:50%;left:50%;animation-duration:26s;border-color:rgba(191,95,255,.1)"></div>
+<div class="ring" style="width:380px;height:380px;top:50%;left:50%;border-color:rgba(191,95,255,.06);animation-duration:16s;animation-direction:reverse"></div>
+<div class="inn ctr-inn" style="gap:20px;z-index:10">
+  <div class="r"><span class="rt p"><span class="rt-dot"></span>GATE 02 · UNLOCKED</span></div>
+  <div class="r">
+    <h1 class="np" style="font-size:clamp(52px,7.5vw,100px)">DESIGN</h1>
+    <h2 class="c-p" style="margin-top:6px">PATTERNS</h2>
+  </div>
+  <div class="r lede" style="text-align:center">The 4 patterns every production agent uses.<br/>Learn these once. Use them forever.</div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 07 · GATE 02 — THE 4 WORKFLOW PATTERNS AT SCALE
+  SPEAKER NOTE: "These are the exact patterns every production AI system uses.
+  Not theory — Intercom Fin runs the Router pattern on 10k tickets a day.
+  Let's go through each one with the real at-scale picture.
+
+  01 — Sequential Chain. Analogy: assembly line. Each step feeds the next.
+  At scale the danger is error propagation — if Step 2 fails, Steps 3 and 4 are cooked.
+  So you add retry logic: try 3 times with exponential backoff before giving up.
+
+  02 — Router. Analogy: the receptionist at a hospital. You walk in, they ask
+  'are you here for Emergency or Outpatient?' — they don't treat you, they route you.
+  At scale — Intercom Fin does this for 10k tickets a day. One LLM call per ticket.
+  Fast, cheap, accurate. The router never solves — it only delegates.
+
+  03 — Parallel Fan-out. Analogy: instead of asking 3 experts one by one,
+  you call all 3 at the same time and take the best answer.
+  At scale — 3 sequential calls = 3x latency, 3x cost.
+  3 parallel calls = 1x latency, same cost. bussin for performance.
+
+  04 — Human-in-the-Loop. Analogy: intern doesn't push to main without a senior review.
+  At scale the rule is simple: HIGH confidence → proceed. LOW confidence → pause and ask.
+  Define your threshold. Stick to it. Never let a confused AI act alone. fr.
+
+  Ask: 'Does the Router pattern make sense? Drop a LOL with your query if confused!'"
+══════════════════════════════════ -->
+<div class="slide hex dense" id="s6">
+<div class="sn">[ 07 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt p"><span class="rt-dot"></span>GATE 02 · THE 4 CORE WORKFLOW PATTERNS · AT SCALE</span></div>
+  <div class="r mt8"><h2 style="font-size:clamp(26px,3.2vw,42px)">4 patterns.<br/><span class="np">Learn once. Use forever.</span></h2></div>
+
+  <div class="r mt14" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+
+    <!-- 01 SEQUENTIAL CHAIN -->
+    <div class="panel pb" style="padding:18px 20px!important">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="snum c-b" style="font-size:20px;min-width:28px">01</div>
+        <div>
+          <h3 class="c-b" style="font-size:14px">Sequential Chain</h3>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            <span class="ex-chip">ASSEMBLY LINE</span>
+            <span class="rt b" style="font-size:7px">RELIABILITY</span>
+          </div>
+        </div>
+      </div>
+      <!-- analogy -->
+      <p style="font-size:13px;color:var(--mid);margin-bottom:10px">
+        🏭 <strong style="color:var(--tx)">Analogy:</strong> Factory assembly line. Car body → paint → engine → QA. Each step depends on the previous one finishing correctly.
+      </p>
+      <!-- at scale strip -->
+      <div style="background:rgba(0,170,255,.07);border:1px solid rgba(0,170,255,.2);border-radius:4px;padding:10px 14px">
+        <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--blue);letter-spacing:.12em;margin-bottom:6px">⚡ AT SCALE</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-r">▸</span><span><strong style="color:var(--tx)">Error propagation:</strong> Step 2 fails → Steps 3 &amp; 4 are cooked. One bad node poisons the chain.</span></li>
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-n">▸</span><span><strong style="color:var(--tx)">Fix — retry logic:</strong> Try 3× with exponential backoff before giving up. Never fail silently.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 02 ROUTER -->
+    <div class="panel pp" style="padding:18px 20px!important">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="snum c-p" style="font-size:20px;min-width:28px">02</div>
+        <div>
+          <h3 class="c-p" style="font-size:14px">Router Pattern</h3>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            <span class="ex-chip">RECEPTIONIST</span>
+            <span class="rt p" style="font-size:7px">SCALABILITY</span>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--mid);margin-bottom:10px">
+        🏥 <strong style="color:var(--tx)">Analogy:</strong> Hospital receptionist. Doesn't treat you — just asks "Emergency or Outpatient?" and routes you to the right expert instantly.
+      </p>
+      <div style="background:rgba(191,95,255,.07);border:1px solid rgba(191,95,255,.2);border-radius:4px;padding:10px 14px">
+        <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--vl);letter-spacing:.12em;margin-bottom:6px">⚡ AT SCALE — INTERCOM FIN</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-p">▸</span><span><strong style="color:var(--tx)">10k tickets/day</strong> classified with one fast LLM call each. Billing → billing agent. Tech → tech agent.</span></li>
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-p">▸</span><span><strong style="color:var(--tx)">Rule:</strong> Router never solves — it only delegates. Fast, cheap, accurate.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 03 PARALLEL FAN-OUT -->
+    <div class="panel pg" style="padding:18px 20px!important">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="snum c-g" style="font-size:20px;min-width:28px">03</div>
+        <div>
+          <h3 class="c-g" style="font-size:14px">Parallel Fan-out</h3>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            <span class="ex-chip">COST + SPEED</span>
+            <span class="rt g" style="font-size:7px">COST CONTROL</span>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--mid);margin-bottom:10px">
+        📞 <strong style="color:var(--tx)">Analogy:</strong> Instead of calling 3 experts one by one, you conference-call all 3 at once and take the best answer. Same cost, 3× faster.
+      </p>
+      <div style="background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.2);border-radius:4px;padding:10px 14px">
+        <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--gold);letter-spacing:.12em;margin-bottom:6px">⚡ AT SCALE</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-r">▸</span><span><strong style="color:var(--tx)">Sequential:</strong> 3 LLM calls × 2s each = <strong class="c-r">6s latency</strong>, 3× cost. cooked.</span></li>
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-n">▸</span><span><strong style="color:var(--tx)">Parallel:</strong> same 3 calls run together = <strong class="c-n">2s latency</strong>, same cost. bussin.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 04 HUMAN-IN-THE-LOOP -->
+    <div class="panel pn" style="padding:18px 20px!important">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="snum c-n" style="font-size:20px;min-width:28px">04</div>
+        <div>
+          <h3 class="c-n" style="font-size:14px">Human-in-the-Loop</h3>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            <span class="ex-chip">APPROVAL GATE</span>
+            <span class="rt n" style="font-size:7px">SAFETY</span>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--mid);margin-bottom:10px">
+        👨‍💻 <strong style="color:var(--tx)">Analogy:</strong> Intern doesn't push to main without senior review. Agent hits a confidence threshold → pauses → asks. Not weakness. Wisdom.
+      </p>
+      <div style="background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.2);border-radius:4px;padding:10px 14px">
+        <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--green);letter-spacing:.12em;margin-bottom:6px">⚡ AT SCALE — WHEN TO PAUSE VS PROCEED</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-n">▸</span><span><strong class="c-n">HIGH confidence</strong> → proceed. Send the reply. No bottleneck.</span></li>
+          <li style="font-size:12.5px;color:var(--mid);display:flex;gap:8px"><span class="c-r">▸</span><span><strong class="c-r">LOW confidence</strong> → pause. Route to human. Define your threshold. Stick to it.</span></li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 08 · GATE 03 DIVIDER
+  SPEAKER NOTE: "Gate 02 complete. Now we pick the actual tools that implement these patterns.
+  This is where it gets real."
+══════════════════════════════════ -->
+<div class="slide ctr hex gg" id="s7">
+<div class="ring" style="width:600px;height:600px;top:50%;left:50%;animation-duration:30s;border-color:rgba(255,215,0,.09)"></div>
+<div class="ring" style="width:380px;height:380px;top:50%;left:50%;border-color:rgba(255,215,0,.05);animation-duration:17s;animation-direction:reverse"></div>
+<div class="inn ctr-inn" style="gap:20px;z-index:10">
+  <div class="r"><span class="rt g"><span class="rt-dot" style="background:var(--gold)"></span>GATE 03 · UNLOCKED</span></div>
+  <div class="r">
+    <h1 class="ng" style="font-size:clamp(52px,7.5vw,100px)">PICK YOUR</h1>
+    <h2 class="c-g" style="margin-top:6px">WEAPON</h2>
+  </div>
+  <div class="r lede" style="text-align:center">The frameworks that make production possible.<br/>With actual code. not just vibes.</div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 09 · GATE 03 — THE FRAMEWORKS (ALL 14 TOOLS)
+  SPEAKER NOTE: "This is the full arsenal. 14 tools across 6 pillars.
+  You don't need to memorise all of them right now — but by the end of today
+  you'll know which one to reach for first in each situation.
+  Reliability: LangGraph manages your workflow state, Temporal handles long-running jobs
+  that need to survive server restarts — think multi-hour pipelines.
+  Observability: LangSmith is your first pick, LangFuse is the open-source alternative
+  if you want self-hosted, Helicone is a one-line proxy that logs everything.
+  Cost Control: Batch API — send 1000 requests at 50% off. GPTCache — never pay for the
+  same question twice. Model routing — use Haiku for simple classification, save Opus
+  for the hard stuff. That's how you ship fast AND cheap.
+  Safety: Guardrails AI is programmatic, NeMo is NVIDIA's enterprise solution,
+  and never underestimate a well-engineered system prompt — Claude's built-in safety
+  is genuinely strong.
+  Evaluation: This is the one everyone skips and regrets. RAGAS scores your RAG pipeline
+  on faithfulness and relevance. Braintrust gives you a full eval platform.
+  LangSmith Evals lets you run tests directly in your traces."
+  Show the code. Give 20 seconds.
+══════════════════════════════════ -->
+<div class="slide hex dense" id="s8">
+<div class="sn">[ 09 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt g"><span class="rt-dot" style="background:var(--gold)"></span>GATE 03 · 14 TOOLS · 6 PILLARS · MAPPED</span></div>
+  <div class="r mt8"><h2 style="font-size:clamp(28px,3.4vw,44px)">Right tool.<br/><span class="ng">Right pillar. Every time.</span></h2></div>
+  <div class="r mt8">
+    <div class="hbox hg" style="padding:8px 18px!important">
+      <p class="body" style="font-size:12px!important">Don't memorise all of these — just know <strong class="c-g">which pillar each belongs to.</strong> You'll reach for the right one naturally.</p>
+    </div>
+  </div>
+  <div class="r mt12 split" style="width:100%;gap:12px!important">
+
+    <!-- LEFT: tool table -->
+    <div style="display:flex;flex-direction:column;gap:10px">
+
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(0,170,255,.07);border:1px solid rgba(0,170,255,.2);border-left:3px solid var(--blue);border-radius:5px">
+        <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--blue);min-width:106px;letter-spacing:.05em">🔗 RELIABILITY</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">LangGraph</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">Temporal</span>
+        </div>
+        <span style="font-size:12px;color:var(--dim);margin-left:auto">retries · fallback · state</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(0,255,240,.05);border:1px solid rgba(0,255,240,.18);border-left:3px solid var(--cyan);border-radius:5px">
+        <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--cyan);min-width:106px;letter-spacing:.05em">📡 OBSERVE</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">LangSmith</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">LangFuse</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">Helicone</span>
+        </div>
+        <span style="font-size:12px;color:var(--dim);margin-left:auto">trace · log · replay</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.2);border-left:3px solid var(--gold);border-radius:5px">
+        <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--gold);min-width:106px;letter-spacing:.05em">💸 COST</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">Batch API</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">GPTCache</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">Haiku→Opus</span>
+        </div>
+        <span style="font-size:12px;color:var(--dim);margin-left:auto">batch · cache · route</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(255,34,68,.06);border:1px solid rgba(255,34,68,.2);border-left:3px solid var(--red);border-radius:5px">
+        <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--red);min-width:106px;letter-spacing:.05em">🔒 SAFETY</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">Guardrails AI</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">NeMo</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">System Prompt</span>
+        </div>
+        <span style="font-size:12px;color:var(--dim);margin-left:auto">validate · block · sandbox</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.18);border-left:3px solid var(--green);border-radius:5px">
+        <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--green);min-width:106px;letter-spacing:.05em">📈 SCALE</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">FastAPI</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">async/await</span>
+          <span class="ex-chip" style="font-size:11px;padding:4px 12px">Docker</span>
+        </div>
+        <span style="font-size:12px;color:var(--dim);margin-left:auto">async · stateless · deploy</span>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: code -->
+    <div class="code" style="font-size:clamp(9px,.85vw,11.5px)!important;line-height:1.5!important;padding:16px 20px!important"><span class="cm"># RELIABILITY — LangGraph stateful graph</span>
+<span class="kw">from</span> <span class="vr">langgraph.graph</span> <span class="kw">import</span> StateGraph
+<span class="vr">graph</span> = StateGraph(<span class="vr">AgentState</span>)
+<span class="vr">graph</span>.add_node(<span class="st">"router"</span>, <span class="fn">route_intent</span>)
+<span class="vr">app</span> = <span class="vr">graph</span>.compile()
+
+<span class="cm"># OBSERVABILITY — LangSmith: 2 env vars</span>
+<span class="kw">import</span> <span class="vr">os</span>
+<span class="vr">os</span>.environ[<span class="st">"LANGCHAIN_TRACING_V2"</span>] = <span class="st">"true"</span>
+<span class="vr">os</span>.environ[<span class="st">"LANGCHAIN_API_KEY"</span>]  = <span class="st">"lsv2_..."</span>
+
+<span class="cm"># COST — route cheap vs powerful by complexity</span>
+<span class="vr">model</span> = <span class="st">"claude-haiku"</span> <span class="kw">if</span> <span class="fn">is_simple</span>(<span class="vr">q</span>) <span class="kw">else</span> <span class="st">"claude-opus"</span>
+
+<span class="cm"># SAFETY — validate every output before user sees it</span>
+<span class="kw">from</span> <span class="vr">guardrails</span> <span class="kw">import</span> Guard
+<span class="vr">guard</span> = Guard().use(<span class="fn">ToxicLanguage</span>, on_fail=<span class="st">"exception"</span>)
+<span class="vr">safe_out</span> = <span class="vr">guard</span>.parse(<span class="vr">llm_output</span>)
+
+<span class="cm"># SCALE — async FastAPI, containerised</span>
+<span class="fn">@app.post</span>(<span class="st">"/support"</span>)
+<span class="kw">async def</span> <span class="fn">handle</span>(<span class="vr">msg</span>: <span class="hl">str</span>): <span class="kw">return await</span> <span class="fn">agent</span>(<span class="vr">msg</span>)
+<span class="cm"># docker build -t agent . && docker run -p 8000:8000 agent</span></div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 10 · GATE 04 DIVIDER
+  SPEAKER NOTE: "Gate 03 done. This is the final gate — this is where we
+  put everything together into a REAL architecture. The support agent.
+  500 tickets a day. Let's build it."
+══════════════════════════════════ -->
+<div class="slide ctr hex gc" id="s9">
+<div class="ring" style="width:600px;height:600px;top:50%;left:50%;animation-duration:22s;border-color:rgba(0,180,255,.1)"></div>
+<div class="ring" style="width:380px;height:380px;top:50%;left:50%;border-color:rgba(0,255,240,.06);animation-duration:13s;animation-direction:reverse"></div>
+<div class="inn ctr-inn" style="gap:20px;z-index:10">
+  <div class="r"><span class="rt c"><span class="rt-dot"></span>GATE 04 · UNLOCKED</span></div>
+  <div class="r">
+    <h1 class="nc" style="font-size:clamp(52px,7.5vw,100px)">BUILD &amp;</h1>
+    <h2 class="c-c" style="margin-top:6px">SHIP</h2>
+  </div>
+  <div class="r lede" style="text-align:center">Real architecture. Real tech stack. Real safety.<br/>500 tickets/day. Let's go.</div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 11 · REAL AGENT #1 — CUSTOMER SUPPORT AGENT FLOW DIAGRAM
+  SPEAKER NOTE: "Before we look at the full tech stack, let's zoom into the actual
+  agent flow visually. This is Real Agent #1 — the Customer Support Agent.
+  500 tickets a day. This exact architecture is what powers Intercom Fin,
+  Zendesk AI, and Freshdesk under the hood.
+  Walk through each step on the diagram:
+  User sends a message → Router classifies as Billing, Tech, or General.
+  Each branch hits RAG — retrieves relevant docs from the knowledge base.
+  LLM generates a grounded response. Then confidence check:
+  High confidence → guardrails validate → response sent.
+  Low confidence → human agent steps in. Human-in-the-Loop, no cap.
+  LangSmith traces every single run in the background.
+  RAGAS runs weekly evals to score faithfulness and relevance — that's how you
+  know if the agent is getting better or quietly getting worse."
+══════════════════════════════════ -->
+<div class="slide hex gc dense" id="s10a">
+<div class="sn">[ 11 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt c"><span class="rt-dot"></span>REAL AGENT #1 · CUSTOMER SUPPORT AGENT</span></div>
+  <div class="r mt8" style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">
+    <h2 style="font-size:clamp(24px,3vw,40px)">500 tickets/day. <span class="nc">The full flow.</span></h2>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)">used by:</span>
+      <span class="ex-chip">Intercom Fin</span>
+      <span class="ex-chip">Zendesk AI</span>
+      <span class="ex-chip">Freshdesk</span>
+    </div>
+  </div>
+
+  <!-- SVG FLOW DIAGRAM -->
+  <div class="r mt12" style="width:100%;flex:1;min-height:0;min-height:340px">
+  <svg viewBox="0 0 980 370" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;max-height:420px;font-family:'Rajdhani',sans-serif">
+    <defs>
+      <marker id="arr" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+        <path d="M0,0 L0,7 L10,3.5 z" fill="rgba(0,170,255,0.6)"/>
+      </marker>
+      <marker id="arr-g" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+        <path d="M0,0 L0,7 L10,3.5 z" fill="rgba(0,255,136,0.7)"/>
+      </marker>
+      <marker id="arr-r" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+        <path d="M0,0 L0,7 L10,3.5 z" fill="rgba(255,34,68,0.7)"/>
+      </marker>
+      <marker id="arr-p" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+        <path d="M0,0 L0,7 L10,3.5 z" fill="rgba(191,95,255,0.6)"/>
+      </marker>
+      <marker id="arr-y" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+        <path d="M0,0 L0,7 L10,3.5 z" fill="rgba(255,215,0,0.6)"/>
+      </marker>
+      <filter id="glow-c"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="glow-g"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+
+    <!-- USER MESSAGE -->
+    <rect x="8" y="130" width="120" height="72" rx="6" fill="rgba(0,255,240,0.08)" stroke="rgba(0,255,240,0.6)" stroke-width="1.5" filter="url(#glow-c)"/>
+    <text x="68" y="154" text-anchor="middle" font-size="22" fill="#00fff0">💬</text>
+    <text x="68" y="175" text-anchor="middle" font-size="12" fill="#00fff0" font-family="'Orbitron',monospace" font-weight="700">USER</text>
+    <text x="68" y="192" text-anchor="middle" font-size="11" fill="#8090b0">ticket arrives</text>
+
+    <!-- arrow: user → router -->
+    <line x1="128" y1="166" x2="162" y2="166" stroke="rgba(0,170,255,0.6)" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- ROUTER -->
+    <rect x="164" y="130" width="126" height="72" rx="6" fill="rgba(191,95,255,0.1)" stroke="rgba(191,95,255,0.6)" stroke-width="1.5"/>
+    <text x="227" y="154" text-anchor="middle" font-size="22" fill="#bf5fff">🗂️</text>
+    <text x="227" y="175" text-anchor="middle" font-size="12" fill="#bf5fff" font-family="'Orbitron',monospace" font-weight="700">ROUTER</text>
+    <text x="227" y="192" text-anchor="middle" font-size="11" fill="#8090b0">LangGraph</text>
+
+    <!-- router → billing (top) -->
+    <path d="M290,148 Q330,148 330,92 L358,92" stroke="rgba(191,95,255,0.5)" stroke-width="1.5" fill="none" marker-end="url(#arr-p)"/>
+    <text x="322" y="124" text-anchor="middle" font-size="11" fill="#bf5fff" font-family="'Orbitron',monospace" font-weight="700">BILLING</text>
+
+    <!-- router → tech (mid) -->
+    <line x1="290" y1="166" x2="358" y2="166" stroke="rgba(191,95,255,0.5)" stroke-width="1.5" marker-end="url(#arr-p)"/>
+    <text x="324" y="158" text-anchor="middle" font-size="11" fill="#bf5fff" font-family="'Orbitron',monospace" font-weight="700">TECH</text>
+
+    <!-- router → general (bottom) -->
+    <path d="M290,184 Q330,184 330,240 L358,240" stroke="rgba(191,95,255,0.5)" stroke-width="1.5" fill="none" marker-end="url(#arr-p)"/>
+    <text x="322" y="220" text-anchor="middle" font-size="11" fill="#bf5fff" font-family="'Orbitron',monospace" font-weight="700">GENERAL</text>
+
+    <!-- RAG NODES (3 branches) -->
+    <rect x="360" y="62" width="126" height="68" rx="6" fill="rgba(0,170,255,0.08)" stroke="rgba(0,170,255,0.4)" stroke-width="1.2"/>
+    <rect x="360" y="132" width="126" height="68" rx="6" fill="rgba(0,170,255,0.08)" stroke="rgba(0,170,255,0.4)" stroke-width="1.2"/>
+    <rect x="360" y="202" width="126" height="68" rx="6" fill="rgba(0,170,255,0.08)" stroke="rgba(0,170,255,0.4)" stroke-width="1.2"/>
+
+    <text x="423" y="85" text-anchor="middle" font-size="18" fill="#00aaff">📚</text>
+    <text x="423" y="104" text-anchor="middle" font-size="12" fill="#00aaff" font-family="'Orbitron',monospace" font-weight="700">RAG</text>
+    <text x="423" y="121" text-anchor="middle" font-size="11" fill="#8090b0">knowledge base</text>
+
+    <text x="423" y="155" text-anchor="middle" font-size="18" fill="#00aaff">📚</text>
+    <text x="423" y="174" text-anchor="middle" font-size="12" fill="#00aaff" font-family="'Orbitron',monospace" font-weight="700">RAG</text>
+    <text x="423" y="191" text-anchor="middle" font-size="11" fill="#8090b0">knowledge base</text>
+
+    <text x="423" y="225" text-anchor="middle" font-size="18" fill="#00aaff">📚</text>
+    <text x="423" y="244" text-anchor="middle" font-size="12" fill="#00aaff" font-family="'Orbitron',monospace" font-weight="700">RAG</text>
+    <text x="423" y="261" text-anchor="middle" font-size="11" fill="#8090b0">knowledge base</text>
+
+    <!-- rag → llm arrows -->
+    <line x1="486" y1="96" x2="520" y2="96" stroke="rgba(0,170,255,0.5)" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="486" y1="166" x2="520" y2="166" stroke="rgba(0,170,255,0.5)" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="486" y1="236" x2="520" y2="236" stroke="rgba(0,170,255,0.5)" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <!-- LLM NODES (3 branches) -->
+    <rect x="522" y="62" width="126" height="68" rx="6" fill="rgba(255,215,0,0.08)" stroke="rgba(255,215,0,0.4)" stroke-width="1.2"/>
+    <rect x="522" y="132" width="126" height="68" rx="6" fill="rgba(255,215,0,0.08)" stroke="rgba(255,215,0,0.4)" stroke-width="1.2"/>
+    <rect x="522" y="202" width="126" height="68" rx="6" fill="rgba(255,215,0,0.08)" stroke="rgba(255,215,0,0.4)" stroke-width="1.2"/>
+
+    <text x="585" y="85" text-anchor="middle" font-size="18" fill="#ffd700">🤖</text>
+    <text x="585" y="104" text-anchor="middle" font-size="12" fill="#ffd700" font-family="'Orbitron',monospace" font-weight="700">LLM</text>
+    <text x="585" y="121" text-anchor="middle" font-size="11" fill="#8090b0">Claude API</text>
+
+    <text x="585" y="155" text-anchor="middle" font-size="18" fill="#ffd700">🤖</text>
+    <text x="585" y="174" text-anchor="middle" font-size="12" fill="#ffd700" font-family="'Orbitron',monospace" font-weight="700">LLM</text>
+    <text x="585" y="191" text-anchor="middle" font-size="11" fill="#8090b0">Claude API</text>
+
+    <text x="585" y="225" text-anchor="middle" font-size="18" fill="#ffd700">🤖</text>
+    <text x="585" y="244" text-anchor="middle" font-size="12" fill="#ffd700" font-family="'Orbitron',monospace" font-weight="700">LLM</text>
+    <text x="585" y="261" text-anchor="middle" font-size="11" fill="#8090b0">Claude API</text>
+
+    <!-- llm → confidence arrows -->
+    <line x1="648" y1="96"  x2="682" y2="162" stroke="rgba(255,215,0,0.4)" stroke-width="1.8" marker-end="url(#arr-y)"/>
+    <line x1="648" y1="166" x2="682" y2="166" stroke="rgba(255,215,0,0.4)" stroke-width="1.8" marker-end="url(#arr-y)"/>
+    <line x1="648" y1="236" x2="682" y2="170" stroke="rgba(255,215,0,0.4)" stroke-width="1.8" marker-end="url(#arr-y)"/>
+
+    <!-- CONFIDENCE CHECK -->
+    <rect x="684" y="130" width="122" height="72" rx="6" fill="rgba(255,215,0,0.09)" stroke="rgba(255,215,0,0.55)" stroke-width="1.8"/>
+    <text x="745" y="154" text-anchor="middle" font-size="20" fill="#ffd700">⚖️</text>
+    <text x="745" y="174" text-anchor="middle" font-size="12" fill="#ffd700" font-family="'Orbitron',monospace" font-weight="700">CONFIDENCE</text>
+    <text x="745" y="189" text-anchor="middle" font-size="11" fill="#8090b0">score threshold</text>
+    <text x="745" y="203" text-anchor="middle" font-size="10" fill="#4a6080">Guardrails AI</text>
+
+    <!-- HIGH → auto send -->
+    <line x1="806" y1="148" x2="836" y2="112" stroke="rgba(0,255,136,0.6)" stroke-width="2" marker-end="url(#arr-g)"/>
+    <rect x="838" y="80" width="132" height="60" rx="6" fill="rgba(0,255,136,0.08)" stroke="rgba(0,255,136,0.5)" stroke-width="1.5" filter="url(#glow-g)"/>
+    <text x="904" y="103" text-anchor="middle" font-size="18">✅</text>
+    <text x="904" y="122" text-anchor="middle" font-size="12" fill="#00ff88" font-family="'Orbitron',monospace" font-weight="700">AUTO-SEND</text>
+    <text x="904" y="136" text-anchor="middle" font-size="11" fill="#8090b0">high confidence</text>
+    <text x="820" y="118" text-anchor="middle" font-size="11" fill="#00ff88" font-family="'Orbitron',monospace" font-weight="700">HIGH</text>
+
+    <!-- LOW → human escalate -->
+    <line x1="806" y1="184" x2="836" y2="214" stroke="rgba(255,34,68,0.6)" stroke-width="2" marker-end="url(#arr-r)"/>
+    <rect x="838" y="196" width="132" height="60" rx="6" fill="rgba(255,34,68,0.08)" stroke="rgba(255,34,68,0.5)" stroke-width="1.5"/>
+    <text x="904" y="219" text-anchor="middle" font-size="18">🧑‍💼</text>
+    <text x="904" y="238" text-anchor="middle" font-size="12" fill="#ff2244" font-family="'Orbitron',monospace" font-weight="700">HUMAN AGENT</text>
+    <text x="904" y="252" text-anchor="middle" font-size="11" fill="#8090b0">HITL escalation</text>
+    <text x="820" y="214" text-anchor="middle" font-size="11" fill="#ff2244" font-family="'Orbitron',monospace" font-weight="700">LOW</text>
+
+    <!-- LANGSMITH banner -->
+    <rect x="8" y="308" width="472" height="34" rx="5" fill="rgba(0,255,240,0.05)" stroke="rgba(0,255,240,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+    <text x="20" y="330" font-size="11" fill="rgba(0,255,240,0.85)" font-family="'Orbitron',monospace" font-weight="700">📡 LANGSMITH</text>
+    <text x="130" y="330" font-size="11" fill="#6a7f9a" font-family="'Rajdhani',sans-serif">traces every run — input · output · latency · token cost</text>
+
+    <!-- RAGAS banner -->
+    <rect x="490" y="308" width="482" height="34" rx="5" fill="rgba(191,95,255,0.05)" stroke="rgba(191,95,255,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+    <text x="502" y="330" font-size="11" fill="rgba(191,95,255,0.9)" font-family="'Orbitron',monospace" font-weight="700">🧪 RAGAS</text>
+    <text x="572" y="330" font-size="11" fill="#6a7f9a" font-family="'Rajdhani',sans-serif">weekly evals — faithfulness · answer relevancy · context recall</text>
+  </svg>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 12 · GATE 04 — ARCHITECTURE (COMBINED: FLOW + STACK + SAFETY)
+  SPEAKER NOTE: Walk the full slide in 3 columns — top to bottom, left to right.
+  "Top row — the pipeline. Every ticket follows this exact flow.
+  Router classifies (Receptionist pattern), RAG retrieves (benchmate whispering policy),
+  Claude generates, Confidence check splits into auto-send vs human escalation.
+  Middle — the tech stack row. Every node in that flow maps to a real tool.
+  LlamaIndex + Chroma for knowledge, FastAPI + LangGraph for routing, Claude for generation.
+  Bottom — Safety and Observability. Never optional. Agent runs sandboxed.
+  LangSmith is CCTV — 2 env vars and it's live.
+  Ask: 'Spam the chat with yes if this architecture makes sense end to end!'"
+══════════════════════════════════ -->
+<div class="slide hex gc dense" id="s10">
+<div class="sn">[ 12 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt c"><span class="rt-dot"></span>GATE 04 · TECH STACK · SAFETY · OBSERVABILITY</span></div>
+  <div class="r mt8"><h2 style="font-size:clamp(26px,3.2vw,42px)">The tools behind <span class="nc">the flow.</span></h2></div>
+
+  <!-- TECH STACK + CODE -->
+  <div class="r mt10" style="width:100%">
+    <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--dim);letter-spacing:.18em;margin-bottom:8px">TECH STACK</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="sr sc" style="padding:8px 14px">
+          <div class="snum c-c" style="font-size:16px">01</div>
+          <div><h3 style="font-size:11px">Index Docs <span class="ex-chip" style="margin-left:5px">LlamaIndex + Chroma</span></h3></div>
+        </div>
+        <div class="sr sp" style="padding:8px 14px">
+          <div class="snum c-p" style="font-size:16px">02</div>
+          <div><h3 style="font-size:11px">Router <span class="ex-chip" style="margin-left:5px">FastAPI + LangGraph</span></h3></div>
+        </div>
+        <div class="sr sg" style="padding:8px 14px">
+          <div class="snum c-g" style="font-size:16px">03</div>
+          <div><h3 style="font-size:11px">Generate <span class="ex-chip" style="margin-left:5px">Claude API</span></h3></div>
+        </div>
+        <div class="sr sb" style="padding:8px 14px">
+          <div class="snum c-b" style="font-size:16px">04</div>
+          <div><h3 style="font-size:11px">Validate + Trace <span class="ex-chip" style="margin-left:5px">Guardrails + LangSmith</span></h3></div>
+        </div>
+      </div>
+      <div class="code" style="font-size:9.5px!important;line-height:1.42!important;padding:12px 16px!important"><span class="cm"># FastAPI router + LangSmith trace</span>
+<span class="kw">from</span> <span class="vr">fastapi</span> <span class="kw">import</span> FastAPI
+<span class="kw">from</span> <span class="vr">langsmith</span> <span class="kw">import</span> traceable
+<span class="vr">api</span> = FastAPI()
+
+<span class="fn">@traceable</span>  <span class="cm"># CCTV — one decorator</span>
+<span class="kw">async def</span> <span class="fn">classify_ticket</span>(<span class="vr">ticket</span>: <span class="hl">str</span>):
+    <span class="vr">intent</span> = <span class="kw">await</span> <span class="fn">llm_classify</span>(<span class="vr">ticket</span>)
+    <span class="kw">return</span> <span class="st">"billing"</span> <span class="kw">if</span> <span class="st">"refund"</span> <span class="kw">in</span> <span class="vr">intent</span> <span class="kw">else</span> <span class="st">"tech"</span>
+
+<span class="fn">@api.post</span>(<span class="st">"/ticket"</span>)
+<span class="kw">async def</span> <span class="fn">handle_ticket</span>(<span class="vr">msg</span>: <span class="hl">str</span>):
+    <span class="vr">context</span> = <span class="fn">rag_retrieve</span>(<span class="vr">msg</span>)
+    <span class="vr">response</span> = <span class="fn">claude_generate</span>(<span class="vr">msg</span>, <span class="vr">context</span>)
+    <span class="kw">return</span> {<span class="st">"reply"</span>: <span class="vr">response</span>}</div>
+    </div>
+  </div>
+
+  <!-- ROW 3: SAFETY + OBSERVABILITY -->
+  <div class="r mt10" style="width:100%">
+    <div style="font-family:'Orbitron',monospace;font-size:8px;color:var(--dim);letter-spacing:.18em;margin-bottom:8px">SAFETY &amp; OBSERVABILITY</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
+      <div class="hbox hr" style="padding:10px 16px!important;display:flex;align-items:center;gap:12px">
+        <span style="font-size:20px;flex-shrink:0">🔒</span>
+        <div>
+          <div style="font-family:'Orbitron',monospace;font-size:9px;color:var(--red);margin-bottom:3px">SAFETY — SANDBOX + HITL</div>
+          <p style="font-size:12px;color:var(--mid)">Isolated env. Every destructive action needs human approval. Guardrails validates all output. <strong class="c-r">Never let a confused AI send a real email.</strong></p>
+        </div>
+      </div>
+      <div class="hbox hc" style="padding:10px 16px!important;display:flex;align-items:center;gap:12px">
+        <span style="font-size:20px;flex-shrink:0">📡</span>
+        <div>
+          <div style="font-family:'Orbitron',monospace;font-size:9px;color:var(--cyan);margin-bottom:3px">OBSERVABILITY — LANGSMITH CCTV</div>
+          <p style="font-size:12px;color:var(--mid)">Every LLM call logged. Replay any trace. 2 env vars = live. <strong class="c-c">Prod breaks at 2am? LangSmith tells you why in 30s.</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 15 · HOT TAKE / QUEST BOX
+  SPEAKER NOTE: Pause. Drop the hot take energy.
+  "I need everyone to understand this. This is the most important slide of this entire session.
+  A shipped RAG system on your GitHub and Smartly Labs is worth more to a hiring manager
+  than 100 Medium articles about LangGraph. You know why?
+  Because it proves you can execute. Not just theorise. Execute."
+  Let it sit. Don't rush to the next slide.
+══════════════════════════════════ -->
+<div class="slide ctr hex gp" id="s14">
+<div class="ring" style="width:500px;height:500px;top:50%;left:50%;animation-duration:20s;border-color:rgba(255,215,0,.08)"></div>
+<div class="inn ctr-inn" style="gap:24px;z-index:10">
+  <div class="r"><span class="rt g"><span class="rt-dot" style="background:var(--gold)"></span>HOT TAKE · NO CAP</span></div>
+  <div class="r" style="width:min(820px,100%)">
+    <div class="quest">
+      <div class="ql">⚡ ANIRUDDHA LAHOTI · SMARTLY LABS x GSSoC 2026</div>
+      <blockquote>
+        "A production agent you <span class="ng">shipped</span> beats<br/>
+        100 Medium articles about <span class="np">LangGraph.</span><br/>
+        <span style="font-size:clamp(16px,1.8vw,24px);color:var(--mid);font-weight:400">Period. Execute over theorise. Always.</span>"
+      </blockquote>
+    </div>
+  </div>
+  <div class="r row ctr" style="gap:10px">
+    <span class="rt b">BUILD IN PUBLIC</span>
+    <span class="rt p">SHIP ON SMARTLY LABS</span>
+    <span class="rt g">PROVE YOU CAN EXECUTE</span>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 16 · QUEST LOG DIVIDER
+  SPEAKER NOTE: "Final section. Your actual quest log. These are 3 real tasks
+  you can complete this week. Not theory. Not tutorials. Actual builds."
+══════════════════════════════════ -->
+<div class="slide ctr hex gn" id="s15">
+<div class="ring" style="width:600px;height:600px;top:50%;left:50%;animation-duration:24s;border-color:rgba(0,255,136,.09)"></div>
+<div class="ring" style="width:380px;height:380px;top:50%;left:50%;border-color:rgba(0,255,136,.05);animation-duration:15s;animation-direction:reverse"></div>
+<div class="inn ctr-inn" style="gap:20px;z-index:10">
+  <div class="r"><span class="rt n"><span class="rt-dot" style="background:var(--green)"></span>QUEST LOG · UNLOCKED</span></div>
+  <div class="r">
+    <h1 class="nn" style="font-size:clamp(52px,7.5vw,100px)">YOUR</h1>
+    <h2 class="c-n" style="margin-top:6px">QUEST LOG</h2>
+  </div>
+  <div class="r lede" style="text-align:center">3 quests. 1 week. Zero excuses.<br/>This is what you came here to build.</div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 17 · THE PROJECT GUIDE / QUEST LOG
+  SPEAKER NOTE: "This is the fulfillment of the promise from Session 3.
+  A real guide to building. Three quests — pick your order.
+  Quest 1 is beginner-friendly. Quest 2 adds observability — this is where most people
+  stop and it's a mistake. Quest 3 is the one that goes on your portfolio.
+  Building teaches you faster than watching. I promise you that.
+  Are you going to complete these this week?
+  Spam the chat with 'Ready' if you're committing right now!"
+══════════════════════════════════ -->
+<div class="slide hex dense" id="s16">
+<div class="sn">[ 14 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt n"><span class="rt-dot" style="background:var(--green)"></span>YOUR QUEST LOG — BUILD THIS WEEK</span></div>
+  <div class="r mt12"><h2>3 quests.<br/><span class="nn">Ship all 3.</span></h2></div>
+  <div class="r mt20" style="width:100%;display:flex;flex-direction:column;gap:12px">
+
+    <div class="sr sb" style="padding:16px 24px">
+      <div class="snum c-b">1</div>
+      <div style="flex:1">
+        <h3 style="font-size:clamp(14px,1.55vw,18px)">Build a Basic Router Script</h3>
+        <p style="margin-top:5px">Sales vs Support classifier. Takes a user message, calls an LLM, returns "sales" or "support". No frameworks. Just the pattern. Understand what's happening under the hood before using LangGraph.</p>
+      </div>
+      <div class="stag"><span class="rt b">BEGINNER</span></div>
+    </div>
+
+    <div class="sr sp" style="padding:16px 24px">
+      <div class="snum c-p">2</div>
+      <div style="flex:1">
+        <h3 style="font-size:clamp(14px,1.55vw,18px)">Add LangSmith to Any LLM Script</h3>
+        <p style="margin-top:5px">Take any existing LLM script. Add 2 env vars and the <code>@traceable</code> decorator. Open LangSmith dashboard. Watch your traces appear in real time. 20 minutes. That's it. lowkey mind-blowing.</p>
+      </div>
+      <div class="stag"><span class="rt p">INTERMEDIATE</span></div>
+    </div>
+
+    <div class="sr sn" style="padding:16px 24px">
+      <div class="snum c-n">3</div>
+      <div style="flex:1">
+        <h3 style="font-size:clamp(14px,1.55vw,18px)">Build the Support Agent from Slide 11</h3>
+        <p style="margin-top:5px">Full pipeline. FastAPI + LlamaIndex + Chroma + Claude API + LangSmith. Deploy it. Ship it on Smartly Labs. This is your portfolio piece. A shipped support agent beats 100 articles about support agents. period.</p>
+      </div>
+      <div class="stag"><span class="rt n">SHIP IT</span></div>
+    </div>
+
+  </div>
+  <div class="r mt16">
+    <div class="hbox hn">
+      <p class="body"><strong class="c-n">Build in public.</strong> Ship on <span class="nn">labs.smartly.ventures</span> — your proof-of-work. That's the entire vibe.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 15 · HOW TO BUILD THE SUPPORT AGENT YOURSELF
+  SPEAKER NOTE: "This is the slide most courses skip. They show you the diagram,
+  tell you what tools exist, and then leave you stranded.
+  We're not doing that. This is the exact build order.
+  Step 1 — your docs need to be indexed before anything else works.
+  Think of it like loading the textbook before the exam. LlamaIndex + Chroma.
+  Step 2 — the router is just an LLM call that returns a label. Billing or Tech.
+  That's literally it. One API call. No magic.
+  Step 3 — wire RAG output into the LLM prompt as context. Grounded response. No hallucination.
+  Step 4 — score the response. If confidence drops below your threshold, don't send it.
+  Route to a human. That's your safety net.
+  Step 5 — LangSmith is literally 3 lines. Set 2 env vars, add one decorator. Done. CCTV is live.
+  Deploy — FastAPI wraps it all in a REST endpoint. Docker containerises it.
+  One command and it runs anywhere. fr."
+  Ask: "Spam the chat with 'building' if you're going to try this this week!"
+══════════════════════════════════ -->
+<div class="slide hex gc dense" id="s16b">
+<div class="sn">[ 15 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt c"><span class="rt-dot"></span>GATE 04 · HOW TO BUILD THE SUPPORT AGENT YOURSELF</span></div>
+  <div class="r mt8">
+    <h2 style="font-size:clamp(24px,3vw,40px)">Build it. <span class="nc">Step by step.</span></h2>
+  </div>
+  <div class="r mt4 row" style="gap:7px">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)">stack:</span>
+    <span class="ex-chip">FastAPI</span>
+    <span class="ex-chip">LlamaIndex</span>
+    <span class="ex-chip">Chroma</span>
+    <span class="ex-chip">Claude API</span>
+    <span class="ex-chip">LangSmith</span>
+  </div>
+
+  <div class="r mt14" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+
+    <!-- LEFT COLUMN: Steps 1-3 -->
+    <div style="display:flex;flex-direction:column;gap:9px">
+
+      <div class="sr sc" style="padding:12px 16px;align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:12px;width:100%">
+          <div class="snum c-c" style="font-size:22px;min-width:28px">01</div>
+          <div style="flex:1">
+            <h3 style="font-size:13px">Index Your Docs <span class="ex-chip" style="margin-left:6px">LlamaIndex + Chroma</span></h3>
+            <p style="font-size:12px;margin-top:4px;color:var(--mid)">Load your support docs, chunk them, embed them, store in Chroma. This is your knowledge base — the benchmate that feeds the LLM accurate answers.</p>
+          </div>
+        </div>
+        <div class="code" style="font-size:9px!important;line-height:1.4!important;padding:8px 12px!important;width:100%"><span class="kw">from</span> <span class="vr">llama_index.core</span> <span class="kw">import</span> VectorStoreIndex, SimpleDirectoryReader
+<span class="vr">docs</span> = SimpleDirectoryReader(<span class="st">"./support_docs"</span>).load_data()
+<span class="vr">index</span> = VectorStoreIndex.from_documents(<span class="vr">docs</span>)  <span class="cm"># stored in Chroma</span></div>
+      </div>
+
+      <div class="sr sp" style="padding:12px 16px;align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:12px;width:100%">
+          <div class="snum c-p" style="font-size:22px;min-width:28px">02</div>
+          <div style="flex:1">
+            <h3 style="font-size:13px">Build the Router <span class="ex-chip" style="margin-left:6px">LangGraph + Claude</span></h3>
+            <p style="font-size:12px;margin-top:4px;color:var(--mid)">One LLM call. Classify the ticket as billing, tech, or general. The receptionist that routes before anyone else touches the message.</p>
+          </div>
+        </div>
+        <div class="code" style="font-size:9px!important;line-height:1.4!important;padding:8px 12px!important;width:100%"><span class="kw">async def</span> <span class="fn">route_intent</span>(<span class="vr">ticket</span>: <span class="hl">str</span>) -> <span class="hl">str</span>:
+    <span class="vr">prompt</span> = <span class="st">f"Classify as billing/tech/general:\n</span><span class="vr">{ticket}</span><span class="st">"</span>
+    <span class="kw">return</span> <span class="kw">await</span> <span class="fn">claude</span>(<span class="vr">prompt</span>)  <span class="cm"># returns "billing" | "tech" | "general"</span></div>
+      </div>
+
+      <div class="sr sg" style="padding:12px 16px;align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:12px;width:100%">
+          <div class="snum c-g" style="font-size:22px;min-width:28px">03</div>
+          <div style="flex:1">
+            <h3 style="font-size:13px">Connect Retrieval → Generation <span class="ex-chip" style="margin-left:6px">Claude API</span></h3>
+            <p style="font-size:12px;margin-top:4px;color:var(--mid)">RAG context goes into the prompt. LLM generates a response grounded in your actual docs. Zero hallucination because it can't invent what isn't in the context.</p>
+          </div>
+        </div>
+        <div class="code" style="font-size:9px!important;line-height:1.4!important;padding:8px 12px!important;width:100%"><span class="vr">context</span> = <span class="vr">index</span>.as_query_engine().query(<span class="vr">ticket</span>)  <span class="cm"># RAG retrieval</span>
+<span class="vr">prompt</span>  = <span class="st">f"Context:\n</span><span class="vr">{context}</span><span class="st">\n\nAnswer:\n</span><span class="vr">{ticket}</span><span class="st">"</span>
+<span class="vr">reply</span>   = <span class="kw">await</span> <span class="fn">claude</span>(<span class="vr">prompt</span>)  <span class="cm"># grounded generation</span></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Steps 4-5 + Deploy -->
+    <div style="display:flex;flex-direction:column;gap:9px">
+
+      <div class="sr sr2" style="padding:12px 16px;align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:12px;width:100%">
+          <div class="snum c-r" style="font-size:22px;min-width:28px">04</div>
+          <div style="flex:1">
+            <h3 style="font-size:13px">Add Human Escalation <span class="ex-chip" style="margin-left:6px">HITL Gate</span></h3>
+            <p style="font-size:12px;margin-top:4px;color:var(--mid)">Score the response confidence. If it drops below your threshold — don't send it. Route to a human. This single check is the difference between a product and a liability.</p>
+          </div>
+        </div>
+        <div class="code" style="font-size:9px!important;line-height:1.4!important;padding:8px 12px!important;width:100%"><span class="vr">confidence</span> = <span class="fn">score_response</span>(<span class="vr">reply</span>, <span class="vr">context</span>)
+<span class="kw">if</span> <span class="vr">confidence</span> < <span class="nm">0.75</span>:           <span class="cm"># threshold — tune this</span>
+    <span class="kw">return</span> <span class="fn">escalate_to_human</span>(<span class="vr">ticket</span>)  <span class="cm"># HITL — never let low-conf go live</span>
+<span class="kw">return</span> <span class="fn">send_reply</span>(<span class="vr">reply</span>)</div>
+      </div>
+
+      <div class="sr sb" style="padding:12px 16px;align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:12px;width:100%">
+          <div class="snum c-b" style="font-size:22px;min-width:28px">05</div>
+          <div style="flex:1">
+            <h3 style="font-size:13px">Add LangSmith Tracing <span class="ex-chip" style="margin-left:6px">3 lines. that's it.</span></h3>
+            <p style="font-size:12px;margin-top:4px;color:var(--mid)">Two env vars and one decorator. Every LLM call, every token, every decision is now logged. CCTV is live. You'll never fly blind again.</p>
+          </div>
+        </div>
+        <div class="code" style="font-size:9px!important;line-height:1.4!important;padding:8px 12px!important;width:100%"><span class="kw">import</span> <span class="vr">os</span>; <span class="kw">from</span> <span class="vr">langsmith</span> <span class="kw">import</span> traceable
+<span class="vr">os</span>.environ[<span class="st">"LANGCHAIN_TRACING_V2"</span>] = <span class="st">"true"</span>   <span class="cm"># line 1</span>
+<span class="vr">os</span>.environ[<span class="st">"LANGCHAIN_API_KEY"</span>]  = <span class="st">"lsv2_..."</span> <span class="cm"># line 2</span>
+<span class="fn">@traceable</span>                                       <span class="cm"># line 3 — done.</span>
+<span class="kw">async def</span> <span class="fn">handle_ticket</span>(<span class="vr">ticket</span>): ...</div>
+      </div>
+
+      <!-- DEPLOY BOX -->
+      <div style="background:rgba(0,255,240,0.05);border:1px solid rgba(0,255,240,0.25);border-radius:5px;padding:12px 16px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <span style="font-size:18px">🚀</span>
+          <h3 class="c-c" style="font-size:12px">DEPLOY <span class="ex-chip" style="margin-left:6px">FastAPI + Docker</span></h3>
+        </div>
+        <p style="font-size:11.5px;color:var(--mid);margin-bottom:8px">Wrap everything in a FastAPI endpoint. Containerise with Docker. One command runs the full agent anywhere — local, cloud, or prod.</p>
+        <div class="code" style="font-size:9px!important;line-height:1.4!important;padding:8px 12px!important"><span class="fn">@app.post</span>(<span class="st">"/support"</span>)             <span class="cm"># FastAPI endpoint</span>
+<span class="kw">async def</span> <span class="fn">support</span>(<span class="vr">ticket</span>: <span class="hl">str</span>): <span class="kw">return await</span> <span class="fn">handle_ticket</span>(<span class="vr">ticket</span>)
+<span class="cm"># docker build -t support-agent . && docker run -p 8000:8000 support-agent</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 16 · RESOURCES
+  SPEAKER NOTE: "Last thing before Q&A — where to go next.
+  docs.llamaindex.ai for RAG. smith.langchain.com to set up LangSmith free tier.
+  Smartly Labs to ship your projects publicly. These are your next 3 browser tabs.
+  Open them now."
+══════════════════════════════════ -->
+<div class="slide hex dense" id="s18">
+<div class="sn">[ 17 / 18 ]</div>
+<div class="inn">
+  <div class="r"><span class="rt b"><span class="rt-dot"></span>RESOURCES · OPEN THESE NOW</span></div>
+  <div class="r mt12"><h2>Your next <span class="nb">3 browser tabs.</span></h2></div>
+  <div class="r mt20 g3" style="width:100%">
+    <div class="panel pc" style="padding:22px 20px!important;text-align:center">
+      <div style="font-size:clamp(28px,3vw,38px);margin-bottom:10px">📚</div>
+      <h3 class="c-c" style="font-size:14px;margin-bottom:8px">LLAMAINDEX QUICKSTART</h3>
+      <p style="font-size:13px;margin-bottom:14px">Builds a full RAG pipeline in 20 minutes. Required reading before Quest 3.</p>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);word-break:break-all">docs.llamaindex.ai</div>
+    </div>
+    <div class="panel pb" style="padding:22px 20px!important;text-align:center">
+      <div style="font-size:clamp(28px,3vw,38px);margin-bottom:10px">📡</div>
+      <h3 class="c-b" style="font-size:14px;margin-bottom:8px">LANGSMITH FREE TIER</h3>
+      <p style="font-size:13px;margin-bottom:14px">Sign up, get your API key. Paste 2 env vars. CCTV is live in 5 minutes.</p>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--blue);word-break:break-all">smith.langchain.com</div>
+    </div>
+    <div class="panel pn" style="padding:22px 20px!important;text-align:center">
+      <div style="font-size:clamp(28px,3vw,38px);margin-bottom:10px">🚀</div>
+      <h3 class="c-n" style="font-size:14px;margin-bottom:8px">SMARTLY LABS</h3>
+      <p style="font-size:13px;margin-bottom:14px">Ship your Quest 3 build here. Your public proof-of-work. This is your portfolio.</p>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);word-break:break-all">labs.smartly.ventures</div>
+    </div>
+  </div>
+  <div class="r mt16">
+    <div class="hbox hb" style="padding:14px 22px!important">
+      <p class="body" style="font-size:clamp(15px,1.4vw,18px)!important">
+        Also: <span class="nb">langgraph.readthedocs.io</span> · <span class="nc">guardrailsai.com</span> · <span class="np">anthropic.com/docs</span>
+      </p>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+  SLIDE 20 · Q&A — OPEN FLOOR
+  SPEAKER NOTE: "That's Session 4. We covered everything promised in Session 3.
+  The floor is yours now. No question is too basic — if you're confused about anything
+  from the 5 pillars to how LangGraph actually works, this is your moment.
+  Drop a 'LOL with your query' in the chat and we'll go through it live.
+  We go until you're satisfied. fr."
+  Hold space. Don't rush. Give a minimum of 10 minutes for Q&A.
+══════════════════════════════════ -->
+<div class="slide ctr hex gp" id="s19">
+<div class="ring" style="width:700px;height:700px;top:50%;left:50%;animation-duration:30s"></div>
+<div class="ring" style="width:480px;height:480px;top:50%;left:50%;border-color:rgba(0,255,240,.07);animation-duration:19s;animation-direction:reverse"></div>
+<div class="ring" style="width:280px;height:280px;top:50%;left:50%;border-color:rgba(255,215,0,.05);animation-duration:11s"></div>
+<div class="inn ctr-inn" style="gap:26px;z-index:10">
+  <div class="r"><div class="badge"><span class="bdot"></span>GSSoC 2026 · SESSION 4 · COMPLETE</div></div>
+  <div class="r">
+    <h1 class="ng" style="font-size:clamp(52px,8vw,100px)">Q&amp;A</h1>
+    <h2 class="np" style="margin-top:6px">OPEN FLOOR.</h2>
+  </div>
+  <div class="r lede" style="font-size:clamp(18px,2vw,23px);text-align:center">
+    no question is too basic.<br/>no idea is too ambitious.<br/>drop a <span class="ng"><strong>'LOL with your query'</strong></span> in the chat. fr.
+  </div>
+  <div class="r row ctr" style="gap:12px">
+    <span class="rt r">THE 5 PILLARS CONFUSING?</span>
+    <span class="rt p">LANGGRAPH QUESTIONS?</span>
+    <span class="rt g">WANT TO GO DEEPER?</span>
+    <span class="rt n">QUEST LOG HELP?</span>
+  </div>
+  <div class="r">
+    <div class="chip">
+      <div class="av">AL</div>
+      <div style="text-align:center">
+        <div style="font-family:'Orbitron',monospace;font-size:14px;font-weight:900;color:var(--tx)">ANIRUDDHA LAHOTI</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim)">Speaker · Smartly Labs x GSSoC 2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="r"><div class="badge"><span class="bdot"></span>GSSoC 2026 · AGENTS FOR INDIA · SMARTLY LABS</div></div>
+</div>
+</div>
+
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <div class="nb2">GSSoC 2026 · <span>AGENTS FOR INDIA</span> · SESSION 4</div>
+  <div class="sp"></div>
+  <button class="btn" id="pBtn">&#8592;</button>
+  <div id="ctr">01 / 18</div>
+  <button class="btn" id="nBtn">&#8594;</button>
+  <div class="nh">← → NAVIGATE · F FULLSCREEN</div>
+</div>
+
+<script>
+/* CURSOR */
+const cur=document.getElementById('cur'),cur2=document.getElementById('cur2');
+let mx=innerWidth/2,my=innerHeight/2,cx=mx,cy=my;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur2.style.left=mx+'px';cur2.style.top=my+'px'});
+(function ac(){cx+=(mx-cx)*.14;cy+=(my-cy)*.14;cur.style.left=(cx-11)+'px';cur.style.top=(cy-11)+'px';requestAnimationFrame(ac)})();
+document.querySelectorAll('.btn').forEach(b=>{
+  b.addEventListener('mouseenter',()=>{cur.style.transform='scale(1.7)';cur.style.borderColor='var(--gold)'});
+  b.addEventListener('mouseleave',()=>{cur.style.transform='scale(1)';cur.style.borderColor='var(--cyan)'});
+});
+
+/* PARTICLES */
+const cv=document.getElementById('pts'),ctx=cv.getContext('2d');
+let W,H,P=[];
+function rsz(){W=cv.width=innerWidth;H=cv.height=innerHeight}rsz();
+window.addEventListener('resize',rsz);
+const CL=['rgba(0,170,255,','rgba(191,95,255,','rgba(0,255,240,','rgba(255,215,0,'];
+for(let i=0;i<80;i++)P.push({x:Math.random()*1920,y:Math.random()*1080,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.1+.3,c:CL[Math.floor(Math.random()*CL.length)],a:Math.random()*.5+.08});
+(function dp(){ctx.clearRect(0,0,W,H);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.c+p.a+')';ctx.shadowBlur=5;ctx.shadowColor=p.c+'.7)';ctx.fill()});requestAnimationFrame(dp)})();
+
+/* SLIDES */
+const sl=document.querySelectorAll('.slide'),tot=sl.length;
+let ci=0;
+const pg=document.getElementById('prog'),ct=document.getElementById('ctr');
+function go(n){
+  if(n<0||n>=tot)return;
+  sl[ci].classList.remove('active');sl[ci].classList.add('out');
+  const old=ci;ci=n;
+  setTimeout(()=>sl[old].classList.remove('out'),300);
+  sl[ci].classList.add('active');
+  ct.textContent=String(ci+1).padStart(2,'0')+' / '+String(tot).padStart(2,'0');
+  pg.style.width=((ci+1)/tot*100)+'%';
+  pg.style.boxShadow='0 0 20px var(--cyan),0 0 44px #8b2be2';
+  setTimeout(()=>pg.style.boxShadow='0 0 14px var(--cyan),0 0 32px var(--blue)',220);
+}
+document.getElementById('nBtn').onclick=()=>go(ci+1);
+document.getElementById('pBtn').onclick=()=>go(ci-1);
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' '].includes(e.key)){e.preventDefault();go(ci+1)}
+  if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();go(ci-1)}
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  if(e.key==='Home')go(0);if(e.key==='End')go(tot-1);
+});
+let tx=0;
+document.addEventListener('touchstart',e=>{tx=e.changedTouches[0].screenX},{passive:true});
+document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-tx;if(Math.abs(dx)>50)dx<0?go(ci+1):go(ci-1)},{passive:true});
+go(0);
+</script>
+</body>
+</html>
